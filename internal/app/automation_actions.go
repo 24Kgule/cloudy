@@ -34,6 +34,8 @@ var automationActions = []automationActionInfo{
 	{"resume", "Resume: makes sound"},
 	{"next", "Next track: makes sound and, on the user's Cloudy, counts in their listening history"},
 	{"previous", "Previous track: makes sound"},
+	{"set_liked", "When app_state.can_like, like or unlike the current song or episode on the signed-in NetEase account. Pass id (app_state.track.id as an integer) and enabled (true to like, false to unlike). app_state.liked updates immediately and reverts if NetEase refuses"},
+	{"set_play_mode", "Set app_state.play_mode to args.mode: order, loop (repeat all), one (repeat current) or shuffle"},
 	{"together_open", "Open the 一起听 panel, as the song menu's 一起听… row does (signed in)"},
 	{"together_create", "Open a NetEase 一起听 room on the current song and copy its invitation link: acts on the account and writes the clipboard"},
 	{"together_join", "Join the 一起听 room of args.link (a st.music.163.com link or NetEase's short one): acts on the account and replaces the queue with the room's"},
