@@ -1,6 +1,10 @@
 package app
 
-import "github.com/egoist/mygo/ui"
+import (
+	"math"
+
+	"github.com/egoist/mygo/ui"
+)
 
 // The sidebar is as wide as the listener drags its edge, to read the long
 // names of playlists in full, and its rows as large as they choose in the
@@ -18,7 +22,10 @@ const (
 // sideWidth is the sidebar's width in a window w wide: what the listener
 // dragged it to, or its own, narrowed to leave the page its room.
 func (a *app) sideWidth(w float32) float32 {
-	sw := float32(a.settings.SidebarWidth)
+	sw := a.sideDragWidth
+	if sw == 0 {
+		sw = float32(a.settings.SidebarWidth)
+	}
 	if sw <= 0 {
 		sw = sidebarWidth
 	}
@@ -33,24 +40,48 @@ func (a *app) sidebarResizer(c *ui.Context, w float32) {
 	// take the press.
 	edge := ui.Box(c.Key("sidebar-edge")).Absolute().Right(0).Top(0).Bottom(0).Width(6).
 		Cursor(ui.CursorResizeEW).Label("调整侧边栏宽度")
-	if edge.DoubleClicked() {
-		a.settings.SidebarWidth = 0
-		a.settings.save()
-		return
-	}
-	if dx, _, ok := edge.Dragged(); ok {
-		if dx != 0 {
-			a.settings.SidebarWidth = int(a.sideWidth(w) + dx)
-			a.sideDragging = true
+	// ev.X is relative to the grip as it was laid out. All events before
+	// the next frame share that origin, even the release's last move.
+	width := a.sideWidth(w)
+	edge.HandleInput(func(ev ui.InputEvent) bool {
+		if ev.Button != 0 {
+			return false
 		}
+		switch ev.Kind {
+		case ui.InputPointerDown:
+			if ev.Clicks == 2 {
+				a.sideDragWidth = 0
+				a.settings.SidebarWidth = 0
+				a.settings.save()
+				return true
+			}
+			a.sideGrabX, a.sideDragWidth = ev.X, width
+		case ui.InputPointerMove, ui.InputPointerUp:
+			if a.sideDragWidth == 0 {
+				return false
+			}
+			// Keep the point grabbed under the pointer, including on the
+			// way back from a limit. Round only when saving the setting.
+			a.sideDragWidth = max(sidebarMin, width+(ev.X-a.sideGrabX))
+			if ev.Kind == ui.InputPointerUp {
+				final := math.Round(float64(a.sideWidth(w)))
+				a.sideDragWidth = 0
+				if final != math.Round(float64(a.sideWidth(w))) {
+					a.settings.SidebarWidth = int(final)
+					a.settings.save()
+				}
+			}
+		default:
+			return false
+		}
+		return true
+	})
+	if _, _, held := edge.Dragged(); held {
 		return
 	}
-	if a.sideDragging {
-		// Let go: kept for the next launch.
-		a.sideDragging = false
-		a.settings.SidebarWidth = int(a.sideWidth(w))
-		a.settings.save()
-	}
+	// The grip can lose the press without a release if the sidebar went
+	// away while Now Playing covered it.
+	a.sideDragWidth = 0
 	if edge.Hovered() {
 		// A line along the edge shows what the pointer may drag.
 		edge.Draw(func(p *ui.Painter, r ui.Rect) {

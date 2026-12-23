@@ -272,7 +272,8 @@ type app struct {
 	queueAt       int           // the row of the queue pane last scrolled to, -1 while it is hidden
 	more          moreState     // what 1.2.13's additions keep (more_state.go)
 	loginKnown    *bool         // whether the app starts at login, once asked
-	sideDragging  bool          // the sidebar's edge is being dragged
+	sideGrabX     float32       // where in the sidebar's grip the press began
+	sideDragWidth float32       // unrounded width while dragging, zero at rest
 	shownTracks   []music.Track // the songs the page lists now, for choosing among them
 	recent        recentState   // the songs played on this computer
 	cloud         cloudState    // the listener's music cloud drive
